@@ -282,6 +282,21 @@ const currentUserState = await cadenzaClient.getUserState();
 console.log(currentUserState);
 ```
 
+### Additional Background Layers
+
+Create a GeoJSON polygon geometry with a workbook map view and some additional background layers.
+
+IMPORTANT: The Cadenza referenced with `cadenzaClient` must be configured to support the import of GeoJSON, and the (system) privileges of the corresponding user must also be set in such a way that the import of GeoJSON is possible.
+
+```javascript
+cadenzaClient.createGeometry('<embeddingTargetId>', 'Polygon', {
+  additionalLayers: [
+    { type: 'geojson', name: 'Example', content: <FeatureCollection> },
+    ...
+  ]
+});
+```
+
 ### Get the Image of the Currently Shown Workbook Map View
 
 <small>API: [CadenzaClient#getData](./classes/CadenzaClient.html#getdata)</small>
@@ -442,21 +457,6 @@ cadenzaClient.on('editGeometry:ok', (event) => {
 });
 cadenzaClient.on('editGeometry:cancel', (event) => {
   console.log('Geometry editing was cancelled');
-});
-```
-
-#### Additional Background Layers
-
-Create a GeoJSON polygon geometry with a workbook map view and some additional background layers.
-
-IMPORTANT: The Cadenza referenced with `cadenzaClient` must be configured to support the import of GeoJSON, and the (system) privileges of the corresponding user must also be set in such a way that the import of GeoJSON is possible.
-
-```javascript
-cadenzaClient.createGeometry('<embeddingTargetId>', 'Polygon', {
-  additionalLayers: [
-    { type: 'geojson', name: 'Example', content: <FeatureCollection> },
-    ...
-  ]
 });
 ```
 

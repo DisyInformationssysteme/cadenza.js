@@ -572,17 +572,11 @@ export class CadenzaClient {
       validExtentStrategy,
     });
     await this.#show(resolvePath(mapView), params, signal);
-    if (geometry) {
-      this.#postEvent('setGeometry', {
-        geometry,
-      });
-    }
-    if (additionalLayers) {
-      for (const layer of additionalLayers) {
-        await this.#postRequest('importLayer', layer);
-      }
-    }
-    await this.#setExtentStrategy(validExtentStrategy);
+    await this.#setupMapViaPostRequests({
+      validExtentStrategy,
+      additionalLayers,
+      geometry,
+    });
     await this.#setUserState(userState);
   }
 
@@ -767,7 +761,7 @@ export class CadenzaClient {
       validExtentStrategy,
     });
     await this.#show(resolvePath(backgroundMapView), params, signal);
-    await this.#setupEditorViaPostRequests({
+    await this.#setupMapViaPostRequests({
       additionalLayers,
       validExtentStrategy,
     });
@@ -830,7 +824,7 @@ export class CadenzaClient {
       validExtentStrategy,
     });
     await this.#show(resolvePath(backgroundMapView), params, signal);
-    await this.#setupEditorViaPostRequests({
+    await this.#setupMapViaPostRequests({
       additionalLayers,
       validExtentStrategy,
       geometry,
@@ -896,7 +890,7 @@ export class CadenzaClient {
       validExtentStrategy,
     });
     await this.#show(resolvePath(backgroundMapView), params, signal);
-    await this.#setupEditorViaPostRequests({
+    await this.#setupMapViaPostRequests({
       additionalLayers,
       validExtentStrategy,
     });
@@ -962,7 +956,7 @@ export class CadenzaClient {
       validExtentStrategy,
     });
     await this.#show(resolvePath(backgroundMapView), params, signal);
-    await this.#setupEditorViaPostRequests({
+    await this.#setupMapViaPostRequests({
       additionalLayers,
       validExtentStrategy,
     });
@@ -978,7 +972,7 @@ export class CadenzaClient {
    * @param [__namedParameters.validExtentStrategy] {ExtentStrategy} - Defines the initial map extent; If not given, Cadenza's default logic is used.
    * @returns {Promise<Awaited<unknown>[]>}
    */
-  #setupEditorViaPostRequests({
+  #setupMapViaPostRequests({
     geometry,
     additionalLayers,
     validExtentStrategy,
@@ -1099,6 +1093,7 @@ export class CadenzaClient {
    *
    * @param {EmbeddingTargetId} backgroundMapView - The workbook map view
    * @param {object} [__namedParameters] - Options
+   * @param {LayerDefinition[]} [__namedParameters.additionalLayers] - Layer definitions to be imported and shown in the background. IMPORTANT: The Cadenza referenced with `cadenzaClient` must be configured to support the import of GeoJSON, and the (system) privileges of the corresponding user must also be set in such a way that the import of GeoJSON is possible.
    * @param {UiFeature[]} [__namedParameters.disabledUiFeatures] - Cadenza UI features to disable
    * @param {ExtentStrategy} [__namedParameters.extentStrategy] - Defines the initial map extent; If not given, Cadenza's default logic is used.
    * @param {FilterVariables} [__namedParameters.filter] - Filter variables
@@ -1107,17 +1102,20 @@ export class CadenzaClient {
    * @param {boolean} [__namedParameters.useMapSrs] - Whether the coordinates specified in other parameters are specified in the map's SRS (otherwise EPSG:4326 is assumed)
    * @param {OperationMode} [__namedParameters.operationMode] - The mode in which a workbook should be operated
    * @param {AbortSignal} [__namedParameters.signal] - A signal to abort the iframe loading
+   * @param {UserState} [userState] - The user state to apply
    * @return {Promise<void>} A `Promise` for when the iframe is loaded
    * @throws For invalid arguments
    * @fires
    * - {@link CadenzaChangeSelectionEvent}
    * - {@link CadenzaSelectObjectsOkEvent}
    * - {@link CadenzaSelectObjectsCancelEvent}
+   * - {@link CadenzaUserStateChangeEvent}
    * @embed
    */
   async selectObjects(
     backgroundMapView,
     {
+      additionalLayers,
       disabledUiFeatures,
       extentStrategy,
       filter,
@@ -1126,6 +1124,7 @@ export class CadenzaClient {
       operationMode,
       signal,
     } = {},
+    userState,
   ) {
     this.#log('CadenzaClient#selectObjects', ...arguments);
     const validExtentStrategy = sanitizeExtentStrategy({
@@ -1141,7 +1140,11 @@ export class CadenzaClient {
       validExtentStrategy,
     });
     await this.#show(resolvePath(backgroundMapView), params, signal);
-    await this.#setExtentStrategy(validExtentStrategy);
+    await this.#setupMapViaPostRequests({
+      additionalLayers,
+      validExtentStrategy,
+    });
+    await this.#setUserState(userState);
   }
 
   #setExtentStrategy(/** @type {ExtentStrategy | undefined} */ extentStrategy) {
