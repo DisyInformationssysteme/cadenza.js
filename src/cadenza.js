@@ -970,26 +970,28 @@ export class CadenzaClient {
    * @param [__namedParameters.geometry] {Geometry} - The geometry to edit
    * @param [__namedParameters.additionalLayers] {LayerDefinition[]} - Layer definitions to be imported and shown in the background, as a basis for the drawing. IMPORTANT: The Cadenza referenced with `cadenzaClient` must be configured to support the import of GeoJSON, and the (system) privileges of the corresponding user must also be set in such a way that the import of GeoJSON is possible.
    * @param [__namedParameters.validExtentStrategy] {ExtentStrategy} - Defines the initial map extent; If not given, Cadenza's default logic is used.
-   * @returns {Promise<Awaited<unknown>[]>}
    */
-  #setupMapViaPostRequests({
+  async #setupMapViaPostRequests({
     geometry,
     additionalLayers,
     validExtentStrategy,
   }) {
-    const postRequests = [];
-    postRequests.push(this.#setExtentStrategy(validExtentStrategy));
     if (geometry) {
-      postRequests.push(
-        this.#postRequest('setGeometry', {
-          geometry,
-        }),
-      );
+      await this.#postRequest('setGeometry', { geometry });
     }
     if (additionalLayers) {
-      for (const layer of additionalLayers) {
-        postRequests.push(this.#postRequest('importLayer', layer));
-      }
+      await this.#importAdditionalLayers(additionalLayers);
+    }
+    await this.#setExtentStrategy(validExtentStrategy);
+  }
+
+  /**
+   * @param {LayerDefinition[]} additionalLayers - Layers to be imported to the map.
+   */
+  async #importAdditionalLayers(additionalLayers) {
+    const postRequests = [];
+    for (const layer of additionalLayers) {
+      postRequests.push(this.#postRequest('importLayer', layer));
     }
     return Promise.all(postRequests);
   }
